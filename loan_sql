@@ -1,0 +1,123 @@
+We'll follow the professional data analytics workflow:
+1. Understand the business problem.
+2. Understand the dataset and its columns.
+3. Understand what each row represents.
+4. Identify dimensions and measures.
+5. Understand the meaning of TARGET.
+6. Then begin SQL-based data cleaning and EDA.
+
+Step 1: Understand the business problem
+Business: Home Credit – Loan Lending / Financial Services.
+
+Problem statement:
+
+A financial institution provides loans to customers. It wants to understand customer characteristics and identify factors associated with payment difficulties.
+
+As a Data Analyst, your job is to analyse customer applications and provide insights that can help the business understand its lending risk.
+
+Step 2: Understand your dataset
+Your working file is home_credit_loan_default_practice_5000(1).xlsx, with the cleaned sheet named 02_cleaned_data.
+
+I have the column names and some details from our earlier work, but I need to inspect the actual workbook before confirming its full structure
+
+Step 3: What does one row represent?
+Each row represents one customer's loan application.
+
+For example:
+SK_ID_CURR	TARGET	Gender	Income	Loan
+100721	0	F	51,678	311,455
+100722	0	F	77,133	317,252
+100723	0	M	64,319	439,874
+100724	0	F	36,118	234,987
+100725	0	M	57,582	333,818
+
+These are illustrative records from the dataset.
+
+Important: One row = one application, not one monthly payment or one transaction.
+Step 4: Understand all 16 original columns
+I found the original 5,000-record CSV in your file library. Its original schema has 16 columns, including the index column. home_credit_loan_default_practice_5000.csv
+
+
+Let's classify them.
+A. Customer identification
+Column	Meaning
+SK_ID_CURR	Unique customer/application ID
+index	Row index from the dataset
+
+B. Target variable
+Column	Meaning
+TARGET	Payment difficulty indicator
+
+This is the most important column.
+- TARGET = 0: No recorded payment difficulties.
+- TARGET = 1: Customer experienced payment difficulties.
+C. Customer demographics
+Column	Meaning
+CODE_GENDER	Gender
+CNT_CHILDREN	Number of children
+DAYS_BIRTH	Age represented in days
+NAME_FAMILY_STATUS	Marital status
+NAME_EDUCATION_TYPE	Education level
+
+D. Financial information
+Column	Meaning
+AMT_INCOME_TOTAL	Total customer income
+AMT_CREDIT	Credit amount of the loan
+AMT_ANNUITY	Annual loan payment
+AMT_GOODS_PRICE	Price of goods financed
+
+E. Employment and occupation
+Column	Meaning
+NAME_INCOME_TYPE	Income source / employment category
+DAYS_EMPLOYED	Employment duration in days
+
+F. Loan and asset information
+Column	Meaning
+NAME_CONTRACT_TYPE	Cash loan or revolving loan
+FLAG_OWN_CAR	Whether customer owns a car
+
+Step 5: Understand dimensions and measures
+This is an important Data Analyst concept.
+Dimensions (categories)	Measures (numerical values)
+Gender	Income
+Education	Credit amount
+Family status	Annuity
+Income type	Number of children
+Contract type	Employment days
+Car ownership	Goods price
+
+Remember:
+- Dimensions help you group and compare data.
+- Measures help you calculate and quantify data.
+Example business question:
+
+"What is the average loan amount by gender?"
+- Dimension = CODE_GENDER
+- Measure = AMT_CREDIT
+- Calculation = AVG(AMT_CREDIT)
+Step 6: Understand negative values
+Your dataset has two particularly important columns.
+
+1. DAYS_BIRTH
+
+Values are negative because age is recorded relative to the application date.
+
+For example:
+- -10,000 days ≈ 27.4 years
+- -15,000 days ≈ 41.1 years
+- -20,000 days ≈ 54.8 years
+Formula:
+\[
+Age = \frac{|DAYS\_BIRTH|}{365}
+\]
+
+2. DAYS_EMPLOYED
+
+Employment duration is also represented in days.
+
+For example:
+- -365 ≈ 1 year employed.
+- -1,825 ≈ 5 years employed.
+Don't treat negative values as automatically invalid. They are part of the original dataset's encoding.
+
+  
