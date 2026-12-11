@@ -1,0 +1,223 @@
+SELECT COUNT(*)
+FROM home_credit;
+
+SELECT *
+FROM home_credit
+LIMIT 10;
+
+select target,count(*)
+from home_credit
+group by target
+order by target;
+
+--Level 1 – Data Cleaning (10 questions)
+--Business situation: You are given a loan application database. Before analysis, the manager wants to ensure data quality.
+--No.	Scenario-based SQL question
+--1	Find the total number of records in the dataset.
+select count(*) as num_records
+from home_credit;
+--2	Identify duplicate application IDs.
+select count(sk_id_curr) as num_records
+from home_credit
+group by sk_id_curr
+having count(sk_id_curr)>1;
+--3	Find missing values in every important column.
+Select count(sk_id_curr) filter(where sk_id_curr is null), 
+count(target) filter(where target is null),
+count(code_gender) filter(where code_gender is null or trim(code_gender)=''),
+count(cnt_children) filter(where cnt_children is null),
+count(amt_income_total) filter(where amt_income_total is null), 
+count(amt_credit) filter(where amt_credit is null),
+count(amt_annuity) filter(where amt_annuity is null ),
+count(amt_goods_price) filter(where amt_goods_price is null),
+count(name_contract_type) filter(where name_contract_type is null), 
+count(name_income_type) filter(where name_income_type is null),
+count(name_education_type) filter(where name_education_type is null or trim(name_education_type)=''),
+count(name_family_status) filter(where name_family_status is null),
+count(amt_income_total) filter(where amt_income_total is null), 
+count(days_birth) filter(where days_birth is null),
+count(days_employed) filter(where days_employed is null ),
+count(flag_own_car) filter(where flag_own_car is null)
+from home_credit;
+--4	Identify customers with negative income or loan amounts.
+select sk_id_curr
+from home_credit
+where amt_income_total<0
+;
+--5	Find invalid gender values other than M and F.
+select code_gender
+from home_credit
+where code_gender not in ('M','F');
+--6	Check whether TARGET contains values other than 0 and 1.
+select target
+from home_credit
+where target not in (0,1);
+--7	Find customers whose age is below 18 or above 100.
+select round(ABS(days_birth)/365.25,1)
+from home_credit
+where round(ABS(days_birth)/365.25,1) not between 18 and 100;
+--8	Identify records where annual income is zero or NULL.
+select amt_income_total
+from home_credit
+where amt_income_total is null or amt_income_total='0'  ;
+--9	Find records where loan amount is less than annual payment.
+select sk_id_curr
+from home_credit
+where amt_credit< amt_annuity  ;
+--10	Create a cleaned dataset containing only valid customer records.
+
+--Level 2 – Exploratory Data Analysis (10 questions)
+--Business situation: The company wants to understand its loan applicant population.
+--No.	Scenario-based SQL question
+--11	Calculate the average, minimum and maximum customer income.
+select AVG(amt_income_total),MIN(amt_income_total),MAX(amt_income_total)
+from home_credit;
+--12	Find the average age of all applicants.
+select AVG(round(ABS(days_birth)/365.25,1))
+from home_credit;
+--13	Count customers in each age bracket.
+with customer_age as(
+select sk_id_curr,floor(ABS(days_birth)/365.25) as age
+from home_credit
+)
+select
+case 
+when age between 18 and 25 then '18-25'
+when age between 26 and 34 then '26-34'
+when age between 35 and 59 then '35-59'
+when age>=60 then '60+'
+else 'invalid'
+end as age_bracket,
+count(*)as cust_count
+from customer_age
+group by age_bracket
+order by MIN(age);
+
+--14	Find the percentage of male and female applicants.
+with cnt_gender as(select
+count(*) filter(where code_gender='M') as cnt_male,
+count(*) filter(where code_gender ='F')as cnt_female
+from home_credit)
+
+select cnt_male,
+cnt_female
+from cnt_gender;
+--15	Calculate the average loan amount by gender.
+select code_gender, ROUND(avg(amt_income_total),2) AS AVG_LOAN_AMT
+from home_credit
+group by code_gender;
+--16	Find the top 5 income groups by number of applicants.
+select name_income_type,COUNT(sk_id_curr)
+from home_credit
+GROUP BY NAME_INCOME_TYPE
+ORDER BY COUNT(sk_id_curr) desc
+limit 5;
+--17	Calculate the average employment tenure.
+select ROUND(avg(ABS(days_employed)),2)
+from home_credit;
+--18	Find the distribution of customers by number of children.
+SELECT count(*),cnt_children
+FROM HOME_CREDIT
+GROUP BY cnt_children
+order by cnt_children ;
+/*--19	Calculate average income by age bracket.
+with customer_age as(
+select sk_id_curr,floor(ABS(days_birth)/365.25) as age
+from home_credit
+)
+with age_cust as (select
+case 
+when age between 18 and 25 then '18-25'
+when age between 26 and 34 then '26-34'
+when age between 35 and 59 then '35-59'
+when age>=60 then '60+'
+else 'invalid'
+end 
+from customer_age
+group by age_bracket
+order by min(age))
+select avg(income_total),age_bracket
+from age_cust
+group by age_bracket;*/
+20	Identify the age bracket with the highest average loan amount.
+select ROUND(avg(amt_income_total),2),
+case 
+when floor(ABS(days_birth)/365.25) between 18 and 25 then '18-25'
+when floor(ABS(days_birth)/365.25) between 26 and 34 then '26-34'
+when floor(ABS(days_birth)/365.25) between 35 and 59 then '35-59'
+when floor(ABS(days_birth)/365.25)>=60 then '60+'
+else 'invalid'
+end as age_bracket
+from home_credit
+group by age_bracket
+order by avg(amt_income_total) desc
+limit 1;
+
+--Level 3 – Business Analysis (10 questions)
+--Business situation: The finance manager wants to understand the company's lending portfolio.
+--No.	Scenario-based SQL question
+--21	Calculate the total loan amount issued to all applicants.
+SELECT SUM(amt_income_total)
+from home_credit;
+--22	Calculate the average loan amount per applicant.
+SELECT AVG(amt_income_total)
+from home_credit;
+--23	Calculate the average loan-to-income ratio.
+SELECT ROUND(AVG(amt_income_total/NULLIF(amt_income_total,0)),2)
+from home_credit;
+--24	Identify customers whose loan amount exceeds 5 times their annual income.
+SELECT sk_id_curr
+from home_credit
+where amt_income_total>(5*amt_annuity);
+--25	Calculate the average annual payment by income group.
+select avg(amt_annuity),name_income_type
+from home_credit
+group by name_income_type;
+--26	Identify the top 10 customers with the highest loan amounts.
+select sk_id_curr
+from home_credit
+order by amt_credit desc
+limit 10;
+--27	Compare average loan amounts between customers who own cars and those who don't.
+select avg(amt_credit),count(flag_own_car),flag_own_car
+from home_credit
+group by flag_own_car;
+-- 28	Calculate the percentage of applicants in each income category.
+select name_income_type,count(*)
+from home_credit
+group by name_income_type;
+--29	Find customers with high income but relatively low loan amounts.
+select sk_id_curr
+from home_credit
+order by amt_income_total desc, amt_credit asc
+limit 5;
+--30 Identify which age group receives the highest total credit amount.
+select 
+case 
+when floor(ABS(days_birth)/365.25) between 18 and 25 then '18-25'
+when floor(ABS(days_birth)/365.25) between 26 and 34 then '26-34'
+when floor(ABS(days_birth)/365.25) between 35 and 59 then '35-59'
+when floor(ABS(days_birth)/365.25)>=60 then '60+'
+else 'invalid'
+end as age_bracket
+from home_credit
+
+order by amt_credit desc
+limit 1;
+
+--Level 4 – Loan Default & Risk Analysis (10 questions)
+--Very important for interviews
+--Business situation: The risk management team wants to understand why customers experience payment difficulties.
+--No.	Scenario-based SQL question
+--31	Calculate the overall loan default rate.
+select 
+from home_credit
+32	Calculate default rate separately for male and female customers.
+33	Identify which age bracket has the highest default rate.
+34	Compare average income of defaulting and non-defaulting customers.
+35	Compare average loan amounts of defaulting and non-defaulting customers.
+36	Identify employment tenure groups with the highest default rate.
+37	Find the top 5 customer segments with the highest default rates.
+38	Calculate default rate for customers with and without cars.
+39	Identify customers with high loan-to-income ratios and payment difficulties.
+40	Determine whether customers with lower income have higher default rates.
