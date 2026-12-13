@@ -245,4 +245,196 @@ SELECT age_bracket,default_rate
 from age_cust
 limit 1;
 
+--Level 5 – Customer Segmentation (8 questions)
+--Business situation: The marketing team wants to identify different customer segments.
+--No.	Scenario-based SQL question
+--41	Divide customers into low, medium and high income categories.
+select
+case
+when amt_income_total <50000 then 'low_income'
+when amt_income_total between 50000 and 100000 then 'medium_income'
+when amt_income_total > 100000 then 'high_income'
+else 'invalid_input'
+end as income_categories,
+COUNT(*)
+from home_credit
+group by income_categories
+;
 
+--42	Segment customers into age groups: Young, Middle-aged and Senior.
+43	Categorise customers based on loan amount.
+44	Identify high-income customers with high default risk.
+SELECT COUNT(*) FILTER(WHERE amt_income_total > 100000 AND TARGET=1)
+FROM home_credit;
+45	Find customers who have high income, long employment tenure and no payment difficulties.
+select
+case
+when amt_income_total <50000  then 'low_income'
+when amt_income_total between 50000 and 100000 then 'medium_income'
+when amt_income_total > 100000 then 'high_income'
+else 'invalid_input'
+end as income_categories,
+sk_id_curr
+from home_credit
+where target=0;
+--46	Compare default rates across different income and age combinations.
+WITH customer_segments AS (
+    SELECT
+        SK_ID_CURR,
+        TARGET,
+
+        CASE
+            WHEN AMT_INCOME_TOTAL < 50000 THEN 'Low Income'
+            WHEN AMT_INCOME_TOTAL <= 100000 THEN 'Medium Income'
+            WHEN AMT_INCOME_TOTAL > 100000 THEN 'High Income'
+            ELSE 'Unknown'
+        END AS income_category,
+
+        FLOOR(ABS(DAYS_BIRTH) / 365.25) AS age
+
+    FROM home_credit
+),
+
+final_segments AS (
+    SELECT
+        *,
+        CASE
+            WHEN age BETWEEN 18 AND 25 THEN '18-25'
+            WHEN age BETWEEN 26 AND 34 THEN '26-34'
+            WHEN age BETWEEN 35 AND 59 THEN '35-59'
+            WHEN age >= 60 THEN '60+'
+            ELSE 'Unknown'
+        END AS age_bracket
+    FROM customer_segments
+)
+
+SELECT
+    income_category,
+    age_bracket,
+    COUNT(*) AS total_customers,
+
+    COUNT(*) FILTER (
+        WHERE TARGET = 1
+    ) AS default_customers,
+
+    ROUND(
+        COUNT(*) FILTER (WHERE TARGET = 1) * 100.0
+        / NULLIF(COUNT(*), 0),
+        2
+    ) AS default_rate_percentage
+
+FROM final_segments
+GROUP BY income_category, age_bracket
+ORDER BY
+    CASE income_category
+        WHEN 'Low Income' THEN 1
+        WHEN 'Medium Income' THEN 2
+        WHEN 'High Income' THEN 3
+        ELSE 4
+    END,
+    CASE age_bracket
+        WHEN '18-25' THEN 1
+        WHEN '26-34' THEN 2
+        WHEN '35-59' THEN 3
+        WHEN '60+' THEN 4
+        ELSE 5
+    END;
+--47	Rank customers based on income within each age bracket.
+WITH customer_age AS (
+    SELECT
+        SK_ID_CURR,
+        AMT_INCOME_TOTAL,
+        FLOOR(ABS(DAYS_BIRTH) / 365.25) AS age
+    FROM home_credit
+),
+age_brackets AS (
+    SELECT
+        SK_ID_CURR,
+        AMT_INCOME_TOTAL,
+        age,
+        CASE
+            WHEN age BETWEEN 18 AND 25 THEN '18-25'
+            WHEN age BETWEEN 26 AND 34 THEN '26-34'
+            WHEN age BETWEEN 35 AND 59 THEN '35-59'
+            WHEN age >= 60 THEN '60+'
+            ELSE 'Unknown'
+        END AS age_bracket
+    FROM customer_age
+)
+SELECT
+    SK_ID_CURR,
+    age,
+    age_bracket,
+    AMT_INCOME_TOTAL,
+    RANK() OVER (
+        PARTITION BY age_bracket
+        ORDER BY AMT_INCOME_TOTAL DESC
+    ) AS income_rank
+FROM age_brackets
+ORDER BY age_bracket, income_rank;
+--48	Identify the top 3 highest-risk segments based on default rate and applicant volume.
+WITH customer_segments AS (
+    SELECT
+        SK_ID_CURR,
+        TARGET,
+        AMT_INCOME_TOTAL,
+        FLOOR(ABS(DAYS_BIRTH) / 365.25) AS age
+    FROM home_credit
+),
+
+categorized_customers AS (
+    SELECT
+        SK_ID_CURR,
+        TARGET,
+
+        CASE
+            WHEN AMT_INCOME_TOTAL < 50000 THEN 'Low Income'
+            WHEN AMT_INCOME_TOTAL <= 100000 THEN 'Medium Income'
+            ELSE 'High Income'
+        END AS income_category,
+
+        CASE
+            WHEN age BETWEEN 18 AND 25 THEN '18-25'
+            WHEN age BETWEEN 26 AND 34 THEN '26-34'
+            WHEN age BETWEEN 35 AND 59 THEN '35-59'
+            WHEN age >= 60 THEN '60+'
+            ELSE 'Unknown'
+        END AS age_bracket
+
+    FROM customer_segments
+),
+
+segment_risk AS (
+    SELECT
+        income_category,
+        age_bracket,
+        COUNT(*) AS total_applicants,
+
+        COUNT(*) FILTER (
+            WHERE TARGET = 1
+        ) AS default_customers,
+
+        ROUND(
+            COUNT(*) FILTER (WHERE TARGET = 1) * 100.0
+            / NULLIF(COUNT(*), 0),
+            2
+        ) AS default_rate
+
+    FROM categorized_customers
+    GROUP BY income_category, age_bracket
+),
+
+ranked_segments AS (
+    SELECT
+        *,
+        DENSE_RANK() OVER (
+            ORDER BY default_rate DESC, total_applicants DESC
+        ) AS risk_rank
+    FROM segment_risk
+    WHERE age_bracket <> 'Unknown'
+)
+
+SELECT *
+FROM ranked_segments
+WHERE risk_rank <= 3
+ORDER BY risk_rank;
