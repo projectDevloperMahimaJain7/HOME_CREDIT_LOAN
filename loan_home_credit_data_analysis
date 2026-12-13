@@ -438,3 +438,59 @@ SELECT *
 FROM ranked_segments
 WHERE risk_rank <= 3
 ORDER BY risk_rank;
+--Level 6 – Advanced SQL (7 questions)
+--Business situation: The analytics manager needs deeper insights using advanced SQL.
+--No.	Scenario-based SQL question
+--49	Find the second-highest loan amount.
+select amt_credit
+from home_credit
+order by amt_credit desc
+limit 1
+offset 1;
+--50	Find the top 3 highest-income customers in every age bracket.
+with income_r as(    
+SELECT
+		SK_ID_CURR,
+        amt_income_total,
+		RANK() OVER(PARTITION BY
+        CASE
+            WHEN floor(ABS(days_birth)/365.25) BETWEEN 18 AND 25  THEN '18-25'
+            WHEN floor(ABS(days_birth)/365.25) BETWEEN 26 AND 34  THEN '26-34'
+            WHEN floor(ABS(days_birth)/365.25) BETWEEN 35 AND 59  THEN '35-59'
+            WHEN floor(ABS(days_birth)/365.25)>=60 THEN '60+'
+            ELSE 'Unknown'
+        END 
+		--AS age_bracket
+		ORDER BY AMT_INCOME_TOTAL DESC)AS income_rank
+    FROM home_credit)
+
+	select *
+	from income_r
+	where income_rank<=3
+	ORDER BY income_rank;
+
+
+
+--SQL concepts: Window functions, CTE, LAG, LEAD, NTILE, OVER, PARTITION BY, subqueries.
+--Level 7 – Business Insights & Decision-Making (5 questions)
+--Business situation: You are presenting your findings to the company's senior management.
+--No.	Management question
+--51	Which customer segment contributes the highest loan value?
+select 
+code_gender,
+count(*) as total_customers,
+sum(amt_credit) as total_loan_value
+from home_credit
+group by code_gender
+order by total_loan_value desc;
+--52	Which customer segment has the highest default risk?
+select 
+
+count(*) filter(where target=1) as total_customers,
+sum(amt_credit) as total_loan_value
+from home_credit
+order by total_loan_value desc;
+--53	Does higher income necessarily indicate lower default risk?
+no
+--54	Which combination of age, income and employment tenure is associated with higher default rates?
+
