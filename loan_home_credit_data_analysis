@@ -210,14 +210,39 @@ limit 1;
 --Business situation: The risk management team wants to understand why customers experience payment difficulties.
 --No.	Scenario-based SQL question
 --31	Calculate the overall loan default rate.
-select 
-from home_credit
+select COUNT(*) ,
+ROUND(
+(count(*) filter(where target=1)*100/
+COUNT(*)),2)
+from home_credit;
+
 32	Calculate default rate separately for male and female customers.
-33	Identify which age bracket has the highest default rate.
-34	Compare average income of defaulting and non-defaulting customers.
-35	Compare average loan amounts of defaulting and non-defaulting customers.
-36	Identify employment tenure groups with the highest default rate.
-37	Find the top 5 customer segments with the highest default rates.
-38	Calculate default rate for customers with and without cars.
-39	Identify customers with high loan-to-income ratios and payment difficulties.
-40	Determine whether customers with lower income have higher default rates.
+select CODE_GENDER, COUNT(*) ,
+ROUND(
+(count(*) filter(where target=1 AND CODE_GENDER='M')*100/
+COUNT(*)),2),
+ROUND(
+(count(*) filter(where target=1 AND CODE_GENDER='F')*100/
+COUNT(*)),2)
+from home_credit
+GROUP BY CODE_GENDER;
+
+--33	Identify which age bracket has the highest default rate.
+with age_cust as (select count(*) filter (where target='1') as default_rate,
+case 
+when floor(ABS(days_birth)/365.25) between 18 and 25 then '18-25'
+when floor(ABS(days_birth)/365.25) between 26 and 34 then '26-34'
+when floor(ABS(days_birth)/365.25) between 35 and 59 then '35-59'
+when floor(ABS(days_birth)/365.25)>=60 then '60+'
+else 'invalid'
+end as age_bracket
+from home_credit
+group by age_bracket
+order by default_rate desc
+)
+
+SELECT age_bracket,default_rate
+from age_cust
+limit 1;
+
+
