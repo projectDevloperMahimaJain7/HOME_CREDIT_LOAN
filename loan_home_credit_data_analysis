@@ -493,4 +493,38 @@ order by total_loan_value desc;
 --53	Does higher income necessarily indicate lower default risk?
 no
 --54	Which combination of age, income and employment tenure is associated with higher default rates?
+SELECT
+    CASE
+        WHEN FLOOR(ABS(days_birth) / 365.25) BETWEEN 18 AND 25 THEN '18-25'
+        WHEN FLOOR(ABS(days_birth) / 365.25) BETWEEN 26 AND 34 THEN '26-34'
+        WHEN FLOOR(ABS(days_birth) / 365.25) BETWEEN 35 AND 59 THEN '35-59'
+        ELSE '60+'
+    END AS age_group,
+
+    CASE
+        WHEN amt_income_total < 50000 THEN 'Low Income'
+        WHEN amt_income_total BETWEEN 50000 AND 100000 THEN 'Medium Income'
+        ELSE 'High Income'
+    END AS income_category,
+
+    CASE
+        WHEN ABS(days_employed) / 365.25 < 1 THEN 'Less than 1 year'
+        WHEN ABS(days_employed) / 365.25 < 5 THEN '1-5 years'
+        WHEN ABS(days_employed) / 365.25 < 10 THEN '5-10 years'
+        ELSE 'Above 10 years'
+    END AS employment_tenure,
+
+    COUNT(*) AS total_applicants,
+    SUM(target) AS defaulted_customers,
+
+    ROUND(
+        SUM(target)::NUMERIC / COUNT(*) * 100, 2
+    ) AS default_rate
+
+FROM home_credit
+
+GROUP BY 1, 2, 3
+HAVING COUNT(*) >= 10
+ORDER BY default_rate DESC;
+
 
